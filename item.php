@@ -1,0 +1,10 @@
+<?php
+require_once 'config.php'; $user = require_login(); $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
+$stmt = db()->prepare('SELECT i.*, c.category_name, u.name AS reporter FROM items i LEFT JOIN categories c USING(category_id) JOIN users u USING(user_id) WHERE i.item_id=?'); $stmt->execute([$id ?: 0]); $item = $stmt->fetch();
+if (!$item) { http_response_code(404); exit('Item report not found.'); }
+$mine = (int)$item['user_id'] === (int)$user['user_id'];
+$pageTitle = $item['item_name']; require 'header.php';
+?>
+<a href="items.php" class="back-link">← Back to browse</a><div class="detail-layout"><div class="detail-image"><?php if ($item['photo']): ?><img src="<?= e($item['photo']) ?>" alt="Photo of <?= e($item['item_name']) ?>"><?php else: ?><span>⌕</span><?php endif; ?></div><div class="detail-content"><span class="badge <?= e($item['item_type']) ?>"><?= e(ucfirst($item['item_type'])) ?> report</span><h1><?= e($item['item_name']) ?></h1><div class="item-category"><?= e($item['category_name'] ?? 'Uncategorized') ?></div><p class="detail-description"><?= nl2br(e($item['description'])) ?></p><div class="detail-facts"><div><small>LOCATION</small><strong><?= e($item['location']) ?></strong></div><div><small>DATE <?= strtoupper($item['item_type']) ?></small><strong><?= date('F j, Y', strtotime($item['date_lost_found'])) ?></strong></div><div><small>REPORTED BY</small><strong><?= e($item['reporter']) ?></strong></div><div><small>STATUS</small><strong><?= e(ucwords(str_replace('_',' ',$item['status']))) ?></strong></div></div>
+<?php if ($item['item_type']==='found' && !$mine && $item['status']==='open'): ?><a class="button" href="claim.php?item_id=<?= (int)$item['item_id'] ?>">Request to claim</a><?php elseif ($mine): ?><p class="muted">This is your report. You can track it under <a href="my_reports.php">My reports</a>.</p><?php elseif ($item['status']!=='open'): ?><p class="notice">This report is no longer accepting claim requests.</p><?php endif; ?></div></div>
+<?php require 'footer.php'; ?>
